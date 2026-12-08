@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>タップゲーム〜追加案募集中〜</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans JP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* 1画面完結（スクロールなし）＆目に優しいダークモード基調 */
+        html, body {
+            height: 100%;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #18181b;
+            color: #f4f4f5;
+        }
+
+        /* 連打時の桁ズレを防ぐ等幅数値 */
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* タップ時の +数値 フローティング演出 */
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, 0) scale(0.92);
+            }
+            20% {
+                opacity: 1;
+                transform: translate(-50%, -14px) scale(1.12);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -68px) scale(1);
+            }
+        }
+
+        .floating-plus {
+            position: fixed;
+            pointer-events: none;
+            animation: floatUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            z-index: 50;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+        }
+
+        /* カウント増加時のバンプアニメーション */
+        @keyframes numberBump {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .bump {
+            animation: numberBump 0.13s ease-out;
+        }
+
+        /* 立体的な赤いメインタップボタン */
+        .tap-btn {
+            background: linear-gradient(to bottom, #dc2626, #b91c1c);
+            box-shadow: 0 10px 0 #7f1d1d, 0 18px 26px -5px rgba(127, 29, 29, 0.6);
+            transition: transform 0.06s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.06s cubic-bezier(0.4, 0, 0.2, 1), background 0.15s ease;
+        }
+
+        .tap-btn:hover:not(.maxed) {
+            background: linear-gradient(to bottom, #ef4444, #dc2626);
+        }
+
+        .tap-btn:active, .tap-btn.pressed {
+            transform: translateY(6px);
+            box-shadow: 0 4px 0 #7f1d1d, 0 8px 14px -3px rgba(127, 29, 29, 0.45);
+        }
+
+        /* 1,000兆達成（カンスト）時のボタンカラー */
+        .tap-btn.maxed {
+            background: linear-gradient(to bottom, #f59e0b, #d97706);
+            box-shadow: 0 8px 0 #78350f, 0 16px 22px -5px rgba(120, 53, 15, 0.5);
+        }
+
+        /* アップグレード購入可能時のパルス光彩 */
+        @keyframes readyPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+            50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+        }
+
+        .upgrade-ready {
+            animation: readyPulse 1.6s infinite;
+        }
+
+        /* 1,000兆達成時の紙吹雪 */
+        @keyframes confettiFall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+        }
+
+        .confetti {
+            position: fixed;
+            top: 0;
+            width: 10px;
+            height: 10px;
+            pointer-events: none;
+            z-index: 60;
+            animation: confettiFall linear forwards;
+        }
+    </style>
+</head>
+<body class="bg-[#18181b] text-[#f4f4f5] h-[100dvh] w-full flex flex-col justify-between items-center px-3 py-2 sm:px-5 sm:py-3 overflow-hidden">
+
+    <!-- 1. 最上部エリア（広告枠 ＋ タイトルヘッダー ＋ 進捗ゲージ） -->
+    <header class="w-full max-w-md flex flex-col items-center gap-1.5 shrink-0">
+        <!-- ▼ 広告タグ貼り付けエリア（最上部 320x50 バナー枠） ▼ -->
+        <div id="ad-container" class="w-[320px] h-[50px] bg-[#27272a] border border-dashed border-[#52525b] rounded-lg flex items-center justify-center overflow-hidden shrink-0">
+            <!-- 実際の広告（Google AdSense / 忍者AdMax等）を貼るときは、下のspanを消して広告スクリプトタグを貼り付けてください -->
+            <span class="ad-placeholder text-[10px] font-bold text-[#71717a] tracking-wider select-none">
+                AD SPACE (320 × 50)
+            </span>
+        </div>
+        <!-- ▲ 広告タグ貼り付けエリアここまで ▲ -->
+
+        <!-- タイトル＆サウンド切替＆リセット -->
+        <div class="w-full flex justify-between items-center gap-1.5 bg-[#27272a] px-3 py-1.5 sm:py-2 rounded-xl shadow-md border border-[#3f3f46]">
+            <h1 class="text-[11px] sm:text-sm font-black tracking-tight text-[#f4f4f5] flex items-center gap-1.5 min-w-0">
+                <span class="inline-block w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0"></span>
+                <span class="truncate">タップゲーム〜追加案募集中〜</span>
+            </h1>
+            <div class="flex items-center gap-1 shrink-0">
+                <button id="bgm-toggle" type="button" aria-label="BGMのオンオフ切り替え"
+                    class="text-[10px] sm:text-[11px] font-extrabold px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-md bg-[#18181b] text-emerald-400 border border-emerald-500/40 hover:bg-[#3f3f46] transition-colors cursor-pointer">
+                    🎵 BGM: ON
+                </button>
+                <button id="se-toggle" type="button" aria-label="効果音のオンオフ切り替え"
+                    class="text-[10px] sm:text-[11px] font-extrabold px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-md bg-[#18181b] text-emerald-400 border border-emerald-500/40 hover:bg-[#3f3f46] transition-colors cursor-pointer">
+                    🔊 SE: ON
+                </button>
+                <button id="reset-trigger" type="button" class="text-[10px] sm:text-[11px] font-bold text-[#a1a1aa] hover:text-[#f4f4f5] px-1.5 py-0.5 sm:px-2 sm:py-1 rounded-md hover:bg-[#3f3f46] transition-colors cursor-pointer">
+                    リセット
+                </button>
+            </div>
+        </div>
+
+        <!-- 1,000兆までの進捗ゲージ -->
+        <div class="w-full bg-[#27272a] rounded-xl px-3 py-1.5 sm:py-2 shadow-sm border border-[#3f3f46]">
+            <div class="flex justify-between items-center text-[10px] sm:text-xs font-extrabold mb-1">
+                <span class="text-[#a1a1aa]">目標：1,000兆（上限）</span>
+                <span id="progress-text" class="text-red-400 tabular-nums">0.000%</span>
+            </div>
+            <div class="w-full h-2 bg-[#18181b] rounded-full overflow-hidden p-0.5 border border-[#3f3f46]">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-red-600 via-rose-500 to-amber-400 rounded-full transition-all duration-150" style="width: 0%"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 2. メインゲームコンテナ（1画面内に自動フィット） -->
+    <main class="flex-1 min-h-0 w-full max-w-md flex flex-col items-center justify-center my-1.5">
+        <div class="w-full h-full max-h-[500px] bg-[#27272a] rounded-2xl sm:rounded-3xl p-3 sm:p-4 shadow-xl border border-[#3f3f46] flex flex-col items-center justify-evenly gap-2">
+
+            <!-- カウント数値＆現在倍率表示ボックス -->
+            <div class="w-full bg-[#18181b] rounded-xl sm:rounded-2xl py-2 px-3 sm:py-3 sm:px-4 text-center flex flex-col items-center border border-[#3f3f46] shrink-0">
+                <div class="flex items-center gap-2 mb-0.5">
+                    <span class="text-[11px] font-extrabold text-[#a1a1aa] tracking-wider">現在のタップ回数</span>
+                    <span id="multiplier-badge" class="px-2 py-0.5 rounded-md bg-red-600 text-white text-[11px] font-black tabular-nums shadow-xs">
+                        ×1
+                    </span>
+                </div>
+
+                <!-- 桁数に応じて自動リサイズするメイン数値 -->
+                <div id="count-display" class="text-3xl sm:text-5xl font-black text-[#f4f4f5] tabular-nums tracking-tight leading-none break-all px-1 min-h-[2.4rem] sm:min-h-[3.2rem] flex items-center justify-center">
+                    0
+                </div>
+
+                <!-- 日本語単位（万・億・兆・京）補助表示 -->
+                <div id="japanese-unit-display" class="text-[11px] sm:text-xs font-extrabold text-[#a1a1aa] h-4 mt-0.5 tabular-nums">
+                    0
+                </div>
+            </div>
+
+            <!-- 倍率アップグレードボタン（全15段階） -->
+            <div class="w-full shrink-0">
+                <button id="upgrade-button" type="button" disabled
+                    class="w-full py-2 px-3 sm:py-2.5 sm:px-4 rounded-xl sm:rounded-2xl border-2 border-[#3f3f46] bg-[#18181b] text-left transition-all duration-150 flex items-center justify-between gap-2 disabled:opacity-55 disabled:cursor-not-allowed cursor-pointer">
+                    <div class="flex flex-col">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#a1a1aa]" id="upgrade-label">STEP 1 / 15</span>
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-xs sm:text-sm font-bold text-[#a1a1aa]">倍率アップ：</span>
+                            <span id="next-multiplier-text" class="text-base sm:text-lg font-black text-[#f4f4f5] tabular-nums">×2</span>
+                        </div>
+                    </div>
+                    <div class="text-right flex flex-col items-end">
+                        <span class="text-[10px] font-bold text-[#a1a1aa]">消費コスト</span>
+                        <span id="upgrade-cost-text" class="text-xs sm:text-sm font-black text-red-400 tabular-nums">
+                            10
+                        </span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- 大きな赤い立体タップボタン -->
+            <div class="relative flex items-center justify-center py-1 shrink-0">
+                <button id="tap-button" type="button" aria-label="タップしてカウントを増やす"
+                    class="tap-btn w-32 h-32 sm:w-40 sm:h-40 rounded-full text-white flex flex-col items-center justify-center cursor-pointer focus:outline-none border-2 border-red-400/30">
+                    <span id="tap-btn-main-text" class="text-2xl sm:text-3xl font-black tracking-wider drop-shadow-sm">TAP</span>
+                    <span id="tap-btn-sub-text" class="text-[11px] sm:text-xs font-extrabold text-red-100 mt-0.5 tabular-nums">+1</span>
+                </button>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- 3. フッターエリア（SNS・フォーム導線） -->
+    <footer class="w-full max-w-md flex flex-col items-center shrink-0">
+        <div class="w-full grid grid-cols-2 gap-2">
+            <!-- Xシェアボタン -->
+            <button id="share-x-btn" type="button"
+                class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-[#27272a] hover:bg-[#3f3f46] text-[#f4f4f5] text-xs font-extrabold shadow-md transition-transform active:scale-95 cursor-pointer border border-[#3f3f46]">
+                <svg class="w-3.5 h-3.5 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                </svg>
+                <span>回数をポスト</span>
+            </button>
+
+            <!-- Googleフォーム追加案募集ボタン -->
+            <button id="idea-form-btn" type="button"
+                class="flex items-center justify-center gap-1 py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-black shadow-md transition-transform active:scale-95 cursor-pointer border border-amber-300/40">
+                <span>💡追加案を送る</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- リセット確認モーダル -->
+    <div id="reset-modal" class="fixed inset-0 bg-black/75 backdrop-blur-xs hidden items-center justify-center p-4 z-50 opacity-0 transition-opacity duration-200">
+        <div class="bg-[#27272a] rounded-2xl p-6 max-w-xs w-full shadow-2xl border border-[#3f3f46] transform scale-95 transition-transform duration-200" id="reset-modal-card">
+            <h2 class="text-lg font-black text-[#f4f4f5] mb-2">最初からやり直しますか？</h2>
+            <p class="text-sm font-medium text-[#a1a1aa] mb-6">現在のカウントと倍率がすべてリセットされます。</p>
+            <div class="flex gap-3 justify-end">
+                <button id="cancel-reset" type="button" class="px-4 py-2.5 rounded-xl text-sm font-bold text-[#a1a1aa] hover:text-[#f4f4f5] hover:bg-[#3f3f46] transition-colors cursor-pointer">
+                    キャンセル
+                </button>
+                <button id="confirm-reset" type="button" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-red-600 hover:bg-red-500 text-white shadow-sm transition-colors cursor-pointer">
+                    リセット
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GoogleフォームURL設定ガイドモーダル（FORM_URL未設定時に表示） -->
+    <div id="idea-modal" class="fixed inset-0 bg-black/75 backdrop-blur-xs hidden items-center justify-center p-4 z-50 opacity-0 transition-opacity duration-200">
+        <div class="bg-[#27272a] rounded-2xl p-6 max-w-sm w-full shadow-2xl border border-[#3f3f46] transform scale-95 transition-transform duration-200" id="idea-modal-card">
+            <div class="flex items-center gap-2 font-black text-lg mb-2">
+                <span>💡</span>
+                <h2 class="text-[#f4f4f5]">GoogleフォームURL設定ガイド</h2>
+            </div>
+            <p class="text-sm font-medium text-[#a1a1aa] leading-relaxed mb-4">
+                GoogleフォームのURLを設定すると、このボタンから直接募集フォームが開くようになります！
+                <span class="text-xs text-[#f4f4f5] mt-3 block bg-[#18181b] p-3 rounded-xl border border-[#3f3f46]">
+                    コード上部の <code class="font-bold text-amber-400">const FORM_URL = "";</code> に作成したGoogleフォームの共有URLを貼り付けてください。
+                </span>
+            </p>
+            <div class="flex justify-end">
+                <button id="close-idea-modal" type="button" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-[#3f3f46] hover:bg-zinc-600 text-[#f4f4f5] transition-colors cursor-pointer">
+                    閉じる
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1,000兆達成お祝いモーダル -->
+    <div id="clear-modal" class="fixed inset-0 bg-black/80 backdrop-blur-xs hidden items-center justify-center p-4 z-50 opacity-0 transition-opacity duration-200">
+        <div class="bg-[#27272a] rounded-3xl p-6 max-w-sm w-full shadow-2xl border-2 border-amber-400 text-center transform scale-95 transition-transform duration-200" id="clear-modal-card">
+            <div class="text-4xl mb-2">🎉🏆🎉</div>
+            <h2 class="text-xl sm:text-2xl font-black text-[#f4f4f5] mb-1">🎉 1,000兆達成！カンストおめでとう！</h2>
+            <p class="text-xs font-extrabold text-amber-400 mb-4">上限の1,000兆回に到達しました！</p>
+            <div class="bg-[#18181b] rounded-2xl p-3.5 mb-5 border border-[#3f3f46]">
+                <div class="text-xs text-[#a1a1aa] font-bold">クリアまでの経過時間</div>
+                <div id="clear-time-text" class="text-2xl font-black text-[#f4f4f5] tabular-nums mt-0.5">00:00</div>
+            </div>
+            <div class="flex flex-col gap-2.5">
+                <button id="clear-share-btn" type="button" class="w-full py-3 px-4 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer">
+                    <span>回数をポスト</span>
+                </button>
+                <button id="clear-idea-btn" type="button" class="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-sm font-black cursor-pointer">
+                    💡追加案を送る
+                </button>
+                <div class="grid grid-cols-2 gap-2 mt-1">
+                    <button id="close-clear-modal" type="button" class="py-2.5 px-3 rounded-xl bg-[#3f3f46] hover:bg-zinc-600 text-xs font-bold text-[#f4f4f5] cursor-pointer">
+                        閉じる
+                    </button>
+                    <button id="clear-reset-btn" type="button" class="py-2.5 px-3 rounded-xl bg-[#18181b] hover:bg-zinc-800 border border-[#3f3f46] text-xs font-bold text-red-400 cursor-pointer">
+                        リセットして遊ぶ
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 設定定数
+        // ==========================================
+        const FORM_URL = "https://forms.gle/vZzteRRVhpiC4A2p7";
+        const MAX_COUNT = 1_000_000_000_000_000; // 1,000兆（上限）
+        const STORAGE_KEY = "tap_game_ideas_save_v3";
+
+        // 全15段階の倍率アップグレードテーブル
+        const UPGRADE_TIERS = [
+            { cost: 10,                    multiplier: 2 },
+            { cost: 100,                   multiplier: 5 },
+            { cost: 1_000,                 multiplier: 15 },
+            { cost: 10_000,                multiplier: 50 },
+            { cost: 100_000,               multiplier: 200 },
+            { cost: 1_000_000,             multiplier: 1_000 },
+            { cost: 10_000_000,            multiplier: 5_000 },
+            { cost: 100_000_000,           multiplier: 20_000 },
+            { cost: 1_000_000_000,         multiplier: 100_000 },
+            { cost: 10_000_000_000,        multiplier: 500_000 },
+            { cost: 100_000_000_000,       multiplier: 2_000_000 },
+            { cost: 1_000_000_000_000,     multiplier: 8_000_000 },
+            { cost: 10_000_000_000_000,    multiplier: 20_000_000 },
+            { cost: 100_000_000_000_000,   multiplier: 35_000_000 },
+            { cost: 500_000_000_000_000,   multiplier: 50_000_000 }
+        ];
+
+        // ==========================================
+        // Web Audio API サウンドエンジン（高音オルゴールBGM＆SE）
+        // ==========================================
+        const AudioEngine = (() => {
+            let ctx = null;
+            let bgmTimer = null;
+            let bgmStep = 0;
+            let isPausedByVisibility = false;
+
+            // 低音持続音を省いた軽やかな高音オルゴール風メロディ（Hz）
+            const MELODY_NOTES = [
+                523.25, 659.25, 783.99, 1046.50,
+                987.77, 783.99, 659.25, 587.33,
+                523.25, 659.25, 880.00, 1046.50,
+                987.77, 880.00, 783.99, 659.25
+            ];
+
+            function ensureContext() {
+                if (!ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) {
+                        ctx = new AudioCtx();
+                    }
+                }
+                return ctx;
+            }
+
+            function unlock() {
+                const audioCtx = ensureContext();
+                if (!audioCtx) return;
+                if (audioCtx.state === "suspended") {
+                    audioCtx.resume().catch(() => {});
+                }
+                try {
+                    const buffer = audioCtx.createBuffer(1, 1, 22050);
+                    const source = audioCtx.createBufferSource();
+                    source.buffer = buffer;
+                    source.connect(audioCtx.destination);
+                    source.start(0);
+                } catch (e) {}
+            }
+
+            function playTap() {
+                if (!state.seEnabled) return;
+                const audioCtx = ensureContext();
+                if (!audioCtx || audioCtx.state !== "running") return;
+
+                try {
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    // 連打しても心地よい高音ポップ音（ピッチに微細な揺らぎ）
+                    const baseFreq = 580 + Math.random() * 90;
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(baseFreq, now);
+                    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.35, now + 0.055);
+
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.07);
+                } catch (e) {}
+            }
+
+            function playUpgrade() {
+                if (!state.seEnabled) return;
+                const audioCtx = ensureContext();
+                if (!audioCtx || audioCtx.state !== "running") return;
+
+                try {
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const now = audioCtx.currentTime + idx * 0.055;
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+
+                        osc.type = "triangle";
+                        osc.frequency.setValueAtTime(freq, now);
+
+                        gain.gain.setValueAtTime(0.14, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.19);
+                    });
+                } catch (e) {}
+            }
+
+            function playClear() {
+                if (!state.seEnabled) return;
+                const audioCtx = ensureContext();
+                if (!audioCtx || audioCtx.state !== "running") return;
+
+                try {
+                    const fanfare = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+                    fanfare.forEach((freq, idx) => {
+                        const now = audioCtx.currentTime + idx * 0.09;
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+
+                        osc.type = "triangle";
+                        osc.frequency.setValueAtTime(freq, now);
+
+                        gain.gain.setValueAtTime(0.16, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.34);
+                    });
+                } catch (e) {}
+            }
+
+            function triggerBgmNote() {
+                if (!state.bgmEnabled || document.hidden || isPausedByVisibility) return;
+                const audioCtx = ensureContext();
+                if (!audioCtx || audioCtx.state !== "running") return;
+
+                try {
+                    const freq = MELODY_NOTES[bgmStep % MELODY_NOTES.length];
+                    bgmStep++;
+
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    // オルゴール風の澄んだ高音サイン波（低音持続音なし）
+                    osc.type = "sine";
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(0.045, now + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.38);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.4);
+                } catch (e) {}
+            }
+
+            function startBgm() {
+                if (!state.bgmEnabled || document.hidden || isPausedByVisibility) return;
+                if (bgmTimer) return;
+                triggerBgmNote();
+                bgmTimer = setInterval(triggerBgmNote, 420);
+            }
+
+            function stopBgm() {
+                if (bgmTimer) {
+                    clearInterval(bgmTimer);
+                    bgmTimer = null;
+                }
+            }
+
+            function handleHidden() {
+                isPausedByVisibility = true;
+                stopBgm();
+                if (ctx && ctx.state === "running") {
+                    ctx.suspend().catch(() => {});
+                }
+            }
+
+            function handleVisible() {
+                isPausedByVisibility = false;
+                if (state.bgmEnabled && ctx) {
+                    if (ctx.state === "suspended") {
+                        ctx.resume().then(() => {
+                            if (!document.hidden && !isPausedByVisibility) {
+                                startBgm();
+                            }
+                        }).catch(() => {});
+                    } else if (ctx.state === "running") {
+                        startBgm();
+                    }
+                }
+            }
+
+            return {
+                unlock,
+                playTap,
+                playUpgrade,
+                playClear,
+                startBgm,
+                stopBgm,
+                handleHidden,
+                handleVisible
+            };
+        })();
+
+        // ==========================================
+        // ゲーム状態管理
+        // ==========================================
+        let state = {
+            count: 0,
+            multiplier: 1,
+            tierIndex: 0,
+            cleared: false,
+            startTime: Date.now(),
+            clearElapsedMs: null,
+            bgmEnabled: true,
+            seEnabled: true
+        };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (typeof parsed.count === "number" && parsed.count >= 0) {
+                    state.count = Math.min(MAX_COUNT, Math.floor(parsed.count));
+                }
+                if (typeof parsed.tierIndex === "number" && parsed.tierIndex >= 0 && parsed.tierIndex <= UPGRADE_TIERS.length) {
+                    state.tierIndex = parsed.tierIndex;
+                    state.multiplier = state.tierIndex === 0 ? 1 : UPGRADE_TIERS[state.tierIndex - 1].multiplier;
+                }
+                if (typeof parsed.cleared === "boolean") {
+                    state.cleared = parsed.cleared;
+                }
+                if (typeof parsed.startTime === "number") {
+                    state.startTime = parsed.startTime;
+                }
+                if (typeof parsed.clearElapsedMs === "number") {
+                    state.clearElapsedMs = parsed.clearElapsedMs;
+                }
+                if (typeof parsed.bgmEnabled === "boolean") {
+                    state.bgmEnabled = parsed.bgmEnabled;
+                }
+                if (typeof parsed.seEnabled === "boolean") {
+                    state.seEnabled = parsed.seEnabled;
+                }
+            } catch (e) {}
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // DOM要素参照
+        // ==========================================
+        const countDisplay = document.getElementById("count-display");
+        const japaneseUnitDisplay = document.getElementById("japanese-unit-display");
+        const multiplierBadge = document.getElementById("multiplier-badge");
+        const progressText = document.getElementById("progress-text");
+        const progressBar = document.getElementById("progress-bar");
+
+        const upgradeButton = document.getElementById("upgrade-button");
+        const upgradeLabel = document.getElementById("upgrade-label");
+        const nextMultiplierText = document.getElementById("next-multiplier-text");
+        const upgradeCostText = document.getElementById("upgrade-cost-text");
+
+        const tapButton = document.getElementById("tap-button");
+        const tapBtnMainText = document.getElementById("tap-btn-main-text");
+        const tapBtnSubText = document.getElementById("tap-btn-sub-text");
+
+        const bgmToggleBtn = document.getElementById("bgm-toggle");
+        const seToggleBtn = document.getElementById("se-toggle");
+        const resetTriggerBtn = document.getElementById("reset-trigger");
+
+        const shareXBtn = document.getElementById("share-x-btn");
+        const ideaFormBtn = document.getElementById("idea-form-btn");
+
+        const resetModal = document.getElementById("reset-modal");
+        const resetModalCard = document.getElementById("reset-modal-card");
+        const cancelResetBtn = document.getElementById("cancel-reset");
+        const confirmResetBtn = document.getElementById("confirm-reset");
+
+        const ideaModal = document.getElementById("idea-modal");
+        const ideaModalCard = document.getElementById("idea-modal-card");
+        const closeIdeaModalBtn = document.getElementById("close-idea-modal");
+
+        const clearModal = document.getElementById("clear-modal");
+        const clearModalCard = document.getElementById("clear-modal-card");
+        const clearTimeText = document.getElementById("clear-time-text");
+        const clearShareBtn = document.getElementById("clear-share-btn");
+        const clearIdeaBtn = document.getElementById("clear-idea-btn");
+        const closeClearModalBtn = document.getElementById("close-clear-modal");
+        const clearResetBtn = document.getElementById("clear-reset-btn");
+
+        // ==========================================
+        // 数値フォーマット・日本語単位変換
+        // ==========================================
+        function formatNumber(num) {
+            return Math.floor(num).toLocaleString("en-US");
+        }
+
+        function formatJapaneseUnit(num) {
+            const n = Math.floor(num);
+            if (n === 0) return "0";
+            if (n < 10_000) return `${n}`;
+
+            const units = [
+                { value: 1_000_000_000_000_000_0, label: "京" },
+                { value: 1_000_000_000_000, label: "兆" },
+                { value: 100_000_000, label: "億" },
+                { value: 10_000, label: "万" }
+            ];
+
+            let remainder = n;
+            const parts = [];
+            for (const u of units) {
+                if (remainder >= u.value) {
+                    const q = Math.floor(remainder / u.value);
+                    remainder %= u.value;
+                    parts.push(`${q}${u.label}`);
+                }
+                if (parts.length >= 2) break;
+            }
+            return parts.join(" ");
+        }
+
+        function formatElapsedTime(ms) {
+            const totalSec = Math.max(0, Math.floor(ms / 1000));
+            const hours = Math.floor(totalSec / 3600);
+            const mins = Math.floor((totalSec % 3600) / 60);
+            const secs = totalSec % 60;
+            const pad = (v) => String(v).padStart(2, "0");
+            return hours > 0 ? `${hours}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+        }
+
+        // ==========================================
+        // 画面描画更新
+        // ==========================================
+        function render() {
+            const formatted = formatNumber(state.count);
+            countDisplay.textContent = formatted;
+            japaneseUnitDisplay.textContent = formatJapaneseUnit(state.count);
+            multiplierBadge.textContent = `×${formatNumber(state.multiplier)}`;
+
+            // 桁数に応じて文字サイズを自動調整
+            const len = formatted.length;
+            countDisplay.classList.remove("text-3xl", "sm:text-5xl", "text-2xl", "sm:text-4xl", "text-xl", "sm:text-3xl");
+            if (len >= 17) {
+                countDisplay.classList.add("text-xl", "sm:text-3xl");
+            } else if (len >= 13) {
+                countDisplay.classList.add("text-2xl", "sm:text-4xl");
+            } else {
+                countDisplay.classList.add("text-3xl", "sm:text-5xl");
+            }
+
+            // 進捗バー（1,000兆に対する割合）
+            const pct = Math.min(100, (state.count / MAX_COUNT) * 100);
+            progressText.textContent = pct >= 100 ? "100.000% (MAX)" : `${pct.toFixed(3)}%`;
+            progressBar.style.width = `${pct}%`;
+
+            // サウンド切替ボタン表記
+            bgmToggleBtn.textContent = state.bgmEnabled ? "🎵 BGM: ON" : "🎵 BGM: OFF";
+            bgmToggleBtn.classList.toggle("text-emerald-400", state.bgmEnabled);
+            bgmToggleBtn.classList.toggle("border-emerald-500/40", state.bgmEnabled);
+            bgmToggleBtn.classList.toggle("text-[#71717a]", !state.bgmEnabled);
+            bgmToggleBtn.classList.toggle("border-[#3f3f46]", !state.bgmEnabled);
+
+            seToggleBtn.textContent = state.seEnabled ? "🔊 SE: ON" : "🔇 SE: OFF";
+            seToggleBtn.classList.toggle("text-emerald-400", state.seEnabled);
+            seToggleBtn.classList.toggle("border-emerald-500/40", state.seEnabled);
+            seToggleBtn.classList.toggle("text-[#71717a]", !state.seEnabled);
+            seToggleBtn.classList.toggle("border-[#3f3f46]", !state.seEnabled);
+
+            // アップグレードボタン表示
+            if (state.tierIndex >= UPGRADE_TIERS.length) {
+                upgradeLabel.textContent = "STEP MAX (15 / 15)";
+                nextMultiplierText.textContent = `×${formatNumber(state.multiplier)}`;
+                upgradeCostText.textContent = "最大レベル";
+                upgradeCostText.className = "text-xs sm:text-sm font-black text-amber-400 tabular-nums";
+                upgradeButton.disabled = true;
+                upgradeButton.classList.remove("upgrade-ready", "border-emerald-500", "bg-emerald-950/30");
+                upgradeButton.classList.add("border-[#3f3f46]", "bg-[#18181b]");
+            } else {
+                const tier = UPGRADE_TIERS[state.tierIndex];
+                const canAfford = state.count >= tier.cost && !state.cleared && state.count < MAX_COUNT;
+
+                upgradeLabel.textContent = `STEP ${state.tierIndex + 1} / ${UPGRADE_TIERS.length}`;
+                nextMultiplierText.textContent = `×${formatNumber(tier.multiplier)}`;
+                upgradeCostText.textContent = formatNumber(tier.cost);
+                upgradeButton.disabled = !canAfford;
+
+                if (canAfford) {
+                    upgradeButton.classList.add("upgrade-ready", "border-emerald-500", "bg-emerald-950/30");
+                    upgradeButton.classList.remove("border-[#3f3f46]", "bg-[#18181b]");
+                    upgradeCostText.className = "text-xs sm:text-sm font-black text-emerald-400 tabular-nums";
+                } else {
+                    upgradeButton.classList.remove("upgrade-ready", "border-emerald-500", "bg-emerald-950/30");
+                    upgradeButton.classList.add("border-[#3f3f46]", "bg-[#18181b]");
+                    upgradeCostText.className = "text-xs sm:text-sm font-black text-red-400 tabular-nums";
+                }
+            }
+
+            // メインタップボタン表示
+            if (state.count >= MAX_COUNT || state.cleared) {
+                tapButton.classList.add("maxed");
+                tapBtnMainText.textContent = "MAX!";
+                tapBtnSubText.textContent = "1,000兆達成";
+            } else {
+                tapButton.classList.remove("maxed");
+                tapBtnMainText.textContent = "TAP";
+                tapBtnSubText.textContent = `+${formatNumber(state.multiplier)}`;
+            }
+        }
+
+        // ==========================================
+        // 演出（+数値ポップアップ・紙吹雪・モーダル）
+        // ==========================================
+        function triggerBump() {
+            countDisplay.classList.remove("bump");
+            void countDisplay.offsetWidth;
+            countDisplay.classList.add("bump");
+        }
+
+        function spawnFloatingPlus(clientX, clientY, amount) {
+            const el = document.createElement("div");
+            el.className = "floating-plus text-red-400 font-black text-lg sm:text-xl tabular-nums";
+            el.textContent = `+${formatNumber(amount)}`;
+
+            const jitterX = (Math.random() - 0.5) * 36;
+            el.style.left = `${clientX + jitterX}px`;
+            el.style.top = `${clientY - 24}px`;
+
+            document.body.appendChild(el);
+            setTimeout(() => {
+                if (el.parentNode) el.parentNode.removeChild(el);
+            }, 620);
+        }
+
+        function launchConfetti() {
+            const colors = ["#ef4444", "#f59e0b", "#10b981", "#3b82f6", "#a855f7", "#ec4899"];
+            for (let i = 0; i < 65; i++) {
+                const piece = document.createElement("div");
+                piece.className = "confetti rounded-xs";
+                piece.style.left = `${Math.random() * 100}vw`;
+                piece.style.backgroundColor = colors[i % colors.length];
+                piece.style.animationDuration = `${1.8 + Math.random() * 1.8}s`;
+                piece.style.animationDelay = `${Math.random() * 0.35}s`;
+                document.body.appendChild(piece);
+                setTimeout(() => {
+                    if (piece.parentNode) piece.parentNode.removeChild(piece);
+                }, 4000);
+            }
+        }
+
+        function openModal(overlay, card) {
+            overlay.classList.remove("hidden");
+            overlay.classList.add("flex");
+            requestAnimationFrame(() => {
+                overlay.classList.remove("opacity-0");
+                card.classList.remove("scale-95");
+                card.classList.add("scale-100");
+            });
+        }
+
+        function closeModal(overlay, card) {
+            overlay.classList.add("opacity-0");
+            card.classList.remove("scale-100");
+            card.classList.add("scale-95");
+            setTimeout(() => {
+                overlay.classList.add("hidden");
+                overlay.classList.remove("flex");
+            }, 200);
+        }
+
+        // ==========================================
+        // コアゲームアクション（タップ・アップグレード・クリア・リセット）
+        // ==========================================
+        function handleReachMaxCount() {
+            if (!state.cleared) {
+                state.cleared = true;
+                state.clearElapsedMs = Date.now() - state.startTime;
+                saveState();
+            }
+            render();
+            AudioEngine.playClear();
+            launchConfetti();
+            clearTimeText.textContent = formatElapsedTime(state.clearElapsedMs || 0);
+            openModal(clearModal, clearModalCard);
+        }
+
+        function handleTapAction(clientX, clientY) {
+            AudioEngine.unlock();
+            if (state.bgmEnabled) {
+                AudioEngine.startBgm();
+            }
+
+            if (state.count >= MAX_COUNT || state.cleared) {
+                clearTimeText.textContent = formatElapsedTime(state.clearElapsedMs || (Date.now() - state.startTime));
+                openModal(clearModal, clearModalCard);
+                return;
+            }
+
+            const prevCount = state.count;
+            state.count = Math.min(MAX_COUNT, state.count + state.multiplier);
+            const actualAdded = state.count - prevCount;
+
+            AudioEngine.playTap();
+            triggerBump();
+            spawnFloatingPlus(clientX, clientY, actualAdded);
+            render();
+            saveState();
+
+            if (state.count >= MAX_COUNT) {
+                handleReachMaxCount();
+            }
+        }
+
+        function handleUpgradeAction() {
+            AudioEngine.unlock();
+            if (state.bgmEnabled) {
+                AudioEngine.startBgm();
+            }
+
+            if (state.tierIndex >= UPGRADE_TIERS.length || state.cleared || state.count >= MAX_COUNT) return;
+            const tier = UPGRADE_TIERS[state.tierIndex];
+            if (state.count < tier.cost) return;
+
+            state.count -= tier.cost;
+            state.multiplier = tier.multiplier;
+            state.tierIndex += 1;
+
+            AudioEngine.playUpgrade();
+            triggerBump();
+            render();
+            saveState();
+        }
+
+        function resetGame() {
+            state = {
+                count: 0,
+                multiplier: 1,
+                tierIndex: 0,
+                cleared: false,
+                startTime: Date.now(),
+                clearElapsedMs: null,
+                bgmEnabled: state.bgmEnabled,
+                seEnabled: state.seEnabled
+            };
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+            } catch (err) {}
+            render();
+        }
+
+        // ==========================================
+        // SNS共有 ＆ Googleフォーム連携
+        // ==========================================
+        function shareToX() {
+            const countStr = formatNumber(state.count);
+            const multStr = formatNumber(state.multiplier);
+            const statusText = state.cleared ? "🎉1,000兆達成(カンスト)！" : `現在 ${countStr} 回タップ！（倍率 ×${multStr}）`;
+            const tweetText = `【タップゲーム〜追加案募集中〜】\n${statusText}\n#タップゲーム`;
+            const intentUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(tweetText)}`;
+            window.open(intentUrl, "_blank", "noopener,noreferrer");
+        }
+
+        function openIdeaForm() {
+            const url = (FORM_URL || "").trim();
+            if (!url) {
+                openModal(ideaModal, ideaModalCard);
+                return;
+            }
+            window.open(url, "_blank", "noopener,noreferrer");
+        }
+
+        // ==========================================
+        // イベントリスナー登録（スマホtouchstart＆PC clickの完全両立）
+        // ==========================================
+        function initApp() {
+            loadState();
+            render();
+
+            let touchHandled = false;
+
+            // メインタップボタン（指タッチ即応＋後続click重複完全防止）
+            tapButton.addEventListener("touchstart", (e) => {
+                e.preventDefault();
+                touchHandled = true;
+                tapButton.classList.add("pressed");
+                const touch = e.touches && e.touches[0] ? e.touches[0] : null;
+                const rect = tapButton.getBoundingClientRect();
+                const x = touch ? touch.clientX : rect.left + rect.width / 2;
+                const y = touch ? touch.clientY : rect.top + rect.height / 2;
+                handleTapAction(x, y);
+            }, { passive: false });
+
+            tapButton.addEventListener("touchend", () => {
+                tapButton.classList.remove("pressed");
+                setTimeout(() => { touchHandled = false; }, 350);
+            });
+
+            tapButton.addEventListener("touchcancel", () => {
+                tapButton.classList.remove("pressed");
+                touchHandled = false;
+            });
+
+            tapButton.addEventListener("click", (e) => {
+                if (touchHandled) return;
+                const rect = tapButton.getBoundingClientRect();
+                const x = e.clientX || rect.left + rect.width / 2;
+                const y = e.clientY || rect.top + rect.height / 2;
+                handleTapAction(x, y);
+            });
+
+            // 倍率アップグレードボタン
+            upgradeButton.addEventListener("click", handleUpgradeAction);
+
+            // BGM / SE 切り替え
+            bgmToggleBtn.addEventListener("click", () => {
+                AudioEngine.unlock();
+                state.bgmEnabled = !state.bgmEnabled;
+                if (state.bgmEnabled) {
+                    AudioEngine.startBgm();
+                } else {
+                    AudioEngine.stopBgm();
+                }
+                render();
+                saveState();
+            });
+
+            seToggleBtn.addEventListener("click", () => {
+                AudioEngine.unlock();
+                state.seEnabled = !state.seEnabled;
+                if (state.seEnabled) {
+                    AudioEngine.playTap();
+                }
+                render();
+                saveState();
+            });
+
+            // リセットモーダル
+            resetTriggerBtn.addEventListener("click", () => openModal(resetModal, resetModalCard));
+            cancelResetBtn.addEventListener("click", () => closeModal(resetModal, resetModalCard));
+            confirmResetBtn.addEventListener("click", () => {
+                resetGame();
+                closeModal(resetModal, resetModalCard);
+            });
+            resetModal.addEventListener("click", (e) => {
+                if (e.target === resetModal) closeModal(resetModal, resetModalCard);
+            });
+
+            // SNSシェア ＆ 追加案フォーム
+            shareXBtn.addEventListener("click", shareToX);
+            ideaFormBtn.addEventListener("click", openIdeaForm);
+            closeIdeaModalBtn.addEventListener("click", () => closeModal(ideaModal, ideaModalCard));
+            ideaModal.addEventListener("click", (e) => {
+                if (e.target === ideaModal) closeModal(ideaModal, ideaModalCard);
+            });
+
+            // 1,000兆クリアモーダル
+            clearShareBtn.addEventListener("click", shareToX);
+            clearIdeaBtn.addEventListener("click", openIdeaForm);
+            closeClearModalBtn.addEventListener("click", () => closeModal(clearModal, clearModalCard));
+            clearResetBtn.addEventListener("click", () => {
+                resetGame();
+                closeModal(clearModal, clearModalCard);
+            });
+
+            // 画面オフ・アプリ切替・タブ切替時の自動音声停止＆復帰
+            document.addEventListener("visibilitychange", () => {
+                if (document.hidden) {
+                    AudioEngine.handleHidden();
+                } else {
+                    AudioEngine.handleVisible();
+                }
+            });
+            window.addEventListener("pagehide", () => AudioEngine.handleHidden());
+            window.addEventListener("blur", () => AudioEngine.handleHidden());
+            window.addEventListener("pageshow", () => AudioEngine.handleVisible());
+            window.addEventListener("focus", () => AudioEngine.handleVisible());
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", initApp);
+        } else {
+            initApp();
+        }
+    </script>
+</body>
+</html>
