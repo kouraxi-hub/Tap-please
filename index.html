@@ -4,11 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>タップゲーム〜追加案募集中〜</title>
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans JP -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;800;900&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
   <style>
+    /* 1画面完結（スクロールなし）＆ダークモード基調 */
     html, body {
       height: 100%;
       height: 100dvh;
@@ -22,8 +25,57 @@
       -webkit-user-select: none;
       -webkit-touch-callout: none;
       touch-action: manipulation;
+      transition: background-color 0.35s ease;
     }
 
+    /* フィーバー時の背景テーマ変化 */
+    body.fever-x2 {
+      background: radial-gradient(circle at 50% 45%, #3b2f10 0%, #1f2228 75%);
+    }
+    body.fever-x10 {
+      background: radial-gradient(circle at 50% 45%, #123842 0%, #2b1d38 55%, #181a20 100%);
+    }
+    body.fever-x100 {
+      background: linear-gradient(135deg, #3b0d2e, #3d2c08, #0b3b36, #271147);
+      background-size: 300% 300%;
+      animation: ultraBg 2.2s ease infinite;
+    }
+
+    @keyframes ultraBg {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* 画面シェイク演出（×10・×100フィーバー時） */
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-5px, 4px); }
+      40% { transform: translate(5px, -4px); }
+      60% { transform: translate(-4px, -3px); }
+      80% { transform: translate(4px, 3px); }
+    }
+    .shake-effect {
+      animation: screenShake 0.38s ease-in-out;
+    }
+
+    /* フィーバー突入時フラッシュ */
+    #fever-flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 60;
+    }
+    @keyframes flashBurst {
+      0% { opacity: 0.85; }
+      100% { opacity: 0; }
+    }
+    .flash-active {
+      animation: flashBurst 0.55s ease-out forwards;
+    }
+
+    /* 最上部 320x50 固定広告枠 */
     #ad-container {
       width: 320px;
       height: 50px;
@@ -37,10 +89,25 @@
       flex-shrink: 0;
     }
 
+    /* メイン立体赤タップボタン */
     #tap-btn {
       background: radial-gradient(circle at 35% 30%, #ff5252, #dc2626 65%, #991b1b 100%);
       box-shadow: 0 10px 0 #7f1d1d, 0 16px 28px rgba(0, 0, 0, 0.55), inset 0 2px 6px rgba(255, 255, 255, 0.35);
       transition: transform 0.05s ease, box-shadow 0.05s ease, filter 0.15s ease;
+    }
+
+    /* フィーバー中のTAPボタンカラー変化 */
+    body.fever-x2 #tap-btn {
+      background: radial-gradient(circle at 35% 30%, #fde047, #f59e0b 65%, #b45309 100%);
+      box-shadow: 0 10px 0 #78350f, 0 0 32px rgba(251, 191, 36, 0.75), inset 0 2px 8px rgba(255, 255, 255, 0.65);
+    }
+    body.fever-x10 #tap-btn {
+      background: radial-gradient(circle at 35% 30%, #67e8f9, #0284c7 60%, #4f46e5 100%);
+      box-shadow: 0 10px 0 #1e1b4b, 0 0 38px rgba(56, 189, 248, 0.85), inset 0 2px 10px rgba(255, 255, 255, 0.75);
+    }
+    body.fever-x100 #tap-btn {
+      background: conic-gradient(from 0deg, #ff4d4d, #facc15, #4ade80, #38bdf8, #c084fc, #ff4d4d);
+      box-shadow: 0 10px 0 #4c1d95, 0 0 46px rgba(244, 114, 182, 0.95), inset 0 0 18px rgba(255, 255, 255, 0.85);
     }
 
     #tap-btn:active, #tap-btn.pressed {
@@ -55,6 +122,7 @@
       transform: translateY(4px);
     }
 
+    /* タップ時の +数値 フローティング演出 */
     .float-text {
       position: fixed;
       pointer-events: none;
@@ -64,6 +132,36 @@
       animation: floatUp 0.65s ease-out forwards;
       z-index: 40;
       font-size: 1.15rem;
+    }
+
+    .float-text.fever-pop {
+      color: #fde047;
+      font-size: 1.4rem;
+      text-shadow: 0 0 10px rgba(250, 204, 21, 0.85), 0 2px 6px rgba(0, 0, 0, 0.9);
+    }
+
+    /* 突入カットインバナーアニメーション */
+    @keyframes bannerPop {
+      0% { transform: scale(0.4) translateY(12px); opacity: 0; }
+      20% { transform: scale(1.12) translateY(0); opacity: 1; }
+      80% { transform: scale(1) translateY(0); opacity: 1; }
+      100% { transform: scale(0.95) translateY(-10px); opacity: 0; }
+    }
+    .fever-banner-anim {
+      animation: bannerPop 2.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* フィーバー突入パーティクル */
+    .sparkle-particle {
+      position: fixed;
+      pointer-events: none;
+      border-radius: 9999px;
+      z-index: 45;
+      animation: particleFly 0.85s ease-out forwards;
+    }
+    @keyframes particleFly {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
     }
 
     @keyframes floatUp {
@@ -80,10 +178,33 @@
     .panel-card {
       background-color: #282c34;
       border: 1px solid #383e4a;
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    body.fever-x2 .panel-card {
+      border-color: rgba(251, 191, 36, 0.55);
+      box-shadow: 0 0 16px rgba(251, 191, 36, 0.15);
+    }
+    body.fever-x10 .panel-card {
+      border-color: rgba(56, 189, 248, 0.65);
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.22);
+    }
+    body.fever-x100 .panel-card {
+      border-color: rgba(244, 114, 182, 0.85);
+      box-shadow: 0 0 24px rgba(244, 114, 182, 0.32);
     }
   </style>
 </head>
 <body class="flex flex-col justify-between items-center">
+
+  <!-- フィーバー突入フラッシュ -->
+  <div id="fever-flash"></div>
+
+  <!-- フィーバー突入カットインバナー -->
+  <div id="fever-banner" class="fixed top-20 left-0 right-0 flex justify-center pointer-events-none z-50 hidden">
+    <div id="fever-banner-inner" class="px-5 py-2 rounded-full font-black text-sm sm:text-base tracking-wider shadow-2xl border-2 text-white">
+      🔥 FEVER TIME! ×2 🔥
+    </div>
+  </div>
 
   <!-- 最上部広告枠 (320x50) -->
   <div class="w-full bg-[#16181d] flex justify-center shrink-0">
@@ -95,7 +216,7 @@
   </div>
 
   <!-- メインコンテナ -->
-  <main class="w-full max-w-md flex-1 flex flex-col justify-between px-4 py-2.5 overflow-hidden">
+  <main id="app-main" class="w-full max-w-md flex-1 flex flex-col justify-between px-4 py-2 overflow-hidden">
 
     <!-- ヘッダー：タイトル＆サウンド切替 -->
     <header class="flex items-center justify-between gap-2 shrink-0">
@@ -116,8 +237,19 @@
     </header>
 
     <!-- カウンター表示エリア -->
-    <section class="panel-card rounded-2xl p-3 text-center shadow-lg shrink-0">
-      <div class="flex justify-between items-center text-[11px] text-gray-400 mb-1">
+    <section class="panel-card rounded-2xl p-3 text-center shadow-lg shrink-0 relative overflow-hidden">
+      <!-- フィーバー中の残り時間バー HUD -->
+      <div id="fever-hud" class="hidden mb-1.5">
+        <div class="flex items-center justify-between text-[11px] font-black mb-0.5">
+          <span id="fever-label" class="text-amber-300 animate-pulse">🔥 FEVER MODE (×2)</span>
+          <span id="fever-timer-text" class="text-white tabular-nums">10.0s</span>
+        </div>
+        <div class="w-full h-1.5 bg-black/50 rounded-full overflow-hidden">
+          <div id="fever-bar" class="h-full bg-gradient-to-r from-amber-300 via-yellow-400 to-red-400 transition-all duration-75" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <div class="flex justify-between items-center text-[11px] text-gray-400 mb-0.5">
         <span>現在倍率: <strong id="current-mult" class="text-red-400 font-extrabold">×1</strong></span>
         <span>経過: <strong id="elapsed-time" class="text-gray-200 font-semibold">00:00</strong></span>
       </div>
@@ -139,16 +271,23 @@
       </div>
     </section>
 
-    <!-- 中央：赤いタップボタン -->
-    <section class="flex-1 flex flex-col items-center justify-center my-1 min-h-0">
+    <!-- 中央：赤いタップボタン＆オート切替 -->
+    <section class="flex-1 flex flex-col items-center justify-center my-1 min-h-0 relative">
       <button id="tap-btn" type="button" aria-label="タップする"
-        class="w-40 h-40 sm:w-44 sm:h-44 rounded-full flex flex-col items-center justify-center text-white border-4 border-red-300/30 focus:outline-none">
+        class="w-36 h-36 sm:w-44 sm:h-44 rounded-full flex flex-col items-center justify-center text-white border-4 border-red-300/30 focus:outline-none">
         <span class="text-3xl sm:text-4xl font-black tracking-wider drop-shadow">TAP!</span>
         <span id="tap-gain-label" class="text-xs sm:text-sm font-bold text-red-100 mt-1">+1</span>
       </button>
+
+      <!-- オートモード切替スイッチ -->
+      <button id="auto-toggle-btn" type="button"
+        class="mt-3 px-4 py-1.5 rounded-full text-xs font-extrabold border transition active:scale-95 flex items-center gap-1.5 bg-[#282c34] border-[#3e4451] text-gray-300">
+        <span id="auto-dot" class="w-2 h-2 rounded-full bg-gray-500"></span>
+        <span id="auto-label">🤖 オートモード: OFF</span>
+      </button>
     </section>
 
-    <!-- 倍率アップグレードパネル -->
+    <!-- 倍率アップグレードパネル（全15段階） -->
     <section class="panel-card rounded-2xl p-2.5 shadow-md shrink-0">
       <div class="flex items-center justify-between gap-2">
         <div class="min-w-0">
@@ -210,11 +349,12 @@
 
   <script>
     (() => {
-      const MAX_COUNT = 1000000000000000; // 1,000兆
-      const FORM_URL = 'https://forms.gle/vZzteRRVhpiC4A2p7';
-      const STORAGE_KEY = 'tap_game_v1_save';
+      const MAX_COUNT = 1000000000000000; // 1,000兆（上限）
+      const STORAGE_KEY = 'tap_game_v2_save';
+      const FEVER_DURATION_MS = 10000; // 10秒間
+      const AUTO_INTERVAL_MS = 200; // オートモード：秒間5回（200ms間隔）
 
-      // 全15段階の倍率アップグレードテーブル
+      // 全15段階の倍率アップグレードテーブル（×1 〜 ×50,000,000）
       const UPGRADES = [
         { mult: 1, cost: 0 },
         { mult: 2, cost: 25 },
@@ -242,9 +382,15 @@
         seOn: true
       };
 
+      // フィーバー＆オート状態（セッション中管理）
+      let feverMult = 1; // 1 = 通常, 2 / 10 / 100 = フィーバー中
+      let feverEndTime = 0;
+      let autoModeOn = false;
+      let autoTimer = null;
+
       // セーブデータ読み込み
       try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || localStorage.getItem('tap_game_v1_save'));
         if (saved && typeof saved === 'object') {
           state.count = Math.min(MAX_COUNT, Math.max(0, Number(saved.count) || 0));
           state.levelIndex = Math.min(UPGRADES.length - 1, Math.max(0, Number(saved.levelIndex) || 0));
@@ -261,7 +407,7 @@
         } catch (e) {}
       }
 
-      // 日本語単位フォーマット
+      // 日本語単位フォーマット（兆・億・万）
       function formatJapaneseNumber(num) {
         if (num === 0) return '0 回';
         const units = [
@@ -294,14 +440,13 @@
         return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
       }
 
-      // Web Audio API：低音なしの高音オルゴールBGM＆SE
+      // Web Audio API：低音なしの高音オルゴールBGM＆フィーバーSE
       const AudioEngine = (() => {
         let ctx = null;
         let bgmTimer = null;
         let step = 0;
         let isPageHidden = document.hidden;
 
-        // 高音域（C5〜E6）のみの優しいオルゴールメロディ
         const melody = [
           523.25, 659.25, 783.99, 1046.50,
           987.77, 783.99, 659.25, 783.99,
@@ -325,7 +470,7 @@
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
           osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.setValueAtTime(feverMult > 1 ? freq * 1.122 : freq, now);
 
           gain.gain.setValueAtTime(0.0001, now);
           gain.gain.exponentialRampToValueAtTime(0.045, now + 0.015);
@@ -371,18 +516,20 @@
           }
         }
 
-        function playTapSe() {
+        function playTapSe(isAuto = false) {
           if (!state.seOn || isPageHidden) return;
           ensureContext();
           if (!ctx) return;
           const now = ctx.currentTime;
           const osc = ctx.createOscillator();
           const gain = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(660, now);
-          osc.frequency.exponentialRampToValueAtTime(980, now + 0.06);
+          osc.type = feverMult > 1 ? 'sine' : 'triangle';
 
-          gain.gain.setValueAtTime(0.08, now);
+          const baseFreq = feverMult === 100 ? 1046 : feverMult === 10 ? 880 : feverMult === 2 ? 784 : 660;
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.45, now + 0.06);
+
+          gain.gain.setValueAtTime(isAuto ? 0.03 : 0.08, now);
           gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
 
           osc.connect(gain);
@@ -411,13 +558,34 @@
           });
         }
 
-        // 画面オフ・バックグラウンド移行時の自動停止
+        function playFeverTriggerSe(mult) {
+          if (!state.seOn || isPageHidden) return;
+          ensureContext();
+          if (!ctx) return;
+          const fanfare = mult === 100
+            ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093.0]
+            : mult === 10
+              ? [523.25, 659.25, 783.99, 1046.5, 1567.98]
+              : [587.33, 739.99, 880.0, 1174.66];
+          fanfare.forEach((f, idx) => {
+            const now = ctx.currentTime + idx * 0.055;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.38);
+          });
+        }
+
+        // 画面オフ・バックグラウンド移行時の自動停止＆復帰
         document.addEventListener('visibilitychange', () => {
-          if (document.hidden) {
-            suspendAll();
-          } else {
-            resumeIfAllowed();
-          }
+          if (document.hidden) suspendAll();
+          else resumeIfAllowed();
         });
         window.addEventListener('pagehide', suspendAll);
         window.addEventListener('blur', suspendAll);
@@ -428,18 +596,26 @@
           unlockAndStart() {
             isPageHidden = document.hidden;
             ensureContext();
-            if (state.bgmOn && !bgmTimer && !isPageHidden) {
-              startBgm();
-            }
+            if (state.bgmOn && !bgmTimer && !isPageHidden) startBgm();
           },
           startBgm,
           stopBgm,
           playTapSe,
-          playUpgradeSe
+          playUpgradeSe,
+          playFeverTriggerSe
         };
       })();
 
-      // DOM要素
+      // DOM要素参照
+      const appMain = document.getElementById('app-main');
+      const feverFlash = document.getElementById('fever-flash');
+      const feverBanner = document.getElementById('fever-banner');
+      const feverBannerInner = document.getElementById('fever-banner-inner');
+      const feverHud = document.getElementById('fever-hud');
+      const feverLabel = document.getElementById('fever-label');
+      const feverTimerText = document.getElementById('fever-timer-text');
+      const feverBar = document.getElementById('fever-bar');
+
       const countDisplay = document.getElementById('count-display');
       const countJp = document.getElementById('count-jp');
       const currentMultEl = document.getElementById('current-mult');
@@ -448,6 +624,9 @@
       const progressPercent = document.getElementById('progress-percent');
       const tapBtn = document.getElementById('tap-btn');
       const tapGainLabel = document.getElementById('tap-gain-label');
+      const autoToggleBtn = document.getElementById('auto-toggle-btn');
+      const autoDot = document.getElementById('auto-dot');
+      const autoLabel = document.getElementById('auto-label');
       const upgradeLvEl = document.getElementById('upgrade-lv');
       const upgradeDescEl = document.getElementById('upgrade-desc');
       const upgradeBtn = document.getElementById('upgrade-btn');
@@ -459,14 +638,130 @@
       const clearShareBtn = document.getElementById('clear-share-btn');
       const closeClearBtn = document.getElementById('close-clear-btn');
 
+      function getEffectiveMult() {
+        const baseMult = UPGRADES[state.levelIndex].mult;
+        return baseMult * feverMult;
+      }
+
+      // フィーバー抽選（手動タップ時のみ 1/500 = 0.2%）
+      function tryTriggerFever() {
+        if (feverMult > 1) return; // すでにフィーバー中は重複抽選なし
+        if (Math.random() >= 1 / 500) return;
+
+        // 振り分け確率：×2 (75%) / ×10 (20%) / ×100 (5%)
+        const r = Math.random();
+        let chosenMult = 2;
+        if (r < 0.05) {
+          chosenMult = 100;
+        } else if (r < 0.25) {
+          chosenMult = 10;
+        }
+
+        startFeverMode(chosenMult);
+      }
+
+      // フィーバー突入時バーストパーティクル
+      function spawnParticles(mult) {
+        const rect = tapBtn.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const count = mult === 100 ? 36 : mult === 10 ? 24 : 14;
+        const colors = mult === 100
+          ? ['#ff4d4d', '#facc15', '#4ade80', '#38bdf8', '#f472b6']
+          : mult === 10
+            ? ['#38bdf8', '#818cf8', '#fde047']
+            : ['#fde047', '#fb923c', '#ffffff'];
+
+        for (let i = 0; i < count; i++) {
+          const p = document.createElement('div');
+          p.className = 'sparkle-particle';
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3;
+          const dist = 70 + Math.random() * 110;
+          const size = 6 + Math.random() * 6;
+          p.style.width = `${size}px`;
+          p.style.height = `${size}px`;
+          p.style.left = `${cx}px`;
+          p.style.top = `${cy}px`;
+          p.style.backgroundColor = colors[i % colors.length];
+          p.style.boxShadow = `0 0 8px ${colors[i % colors.length]}`;
+          p.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+          p.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+          document.body.appendChild(p);
+          setTimeout(() => p.remove(), 860);
+        }
+      }
+
+      function startFeverMode(mult) {
+        feverMult = mult;
+        feverEndTime = Date.now() + FEVER_DURATION_MS;
+
+        document.body.classList.remove('fever-x2', 'fever-x10', 'fever-x100');
+        document.body.classList.add(`fever-x${mult}`);
+
+        // 画面フラッシュ演出
+        feverFlash.style.backgroundColor = mult === 100 ? 'rgba(244,114,182,0.55)' : mult === 10 ? 'rgba(56,189,248,0.45)' : 'rgba(250,204,21,0.4)';
+        feverFlash.classList.remove('flash-active');
+        void feverFlash.offsetWidth;
+        feverFlash.classList.add('flash-active');
+
+        // 画面シェイク（10倍・100倍）
+        if (mult >= 10) {
+          appMain.classList.remove('shake-effect');
+          void appMain.offsetWidth;
+          appMain.classList.add('shake-effect');
+        }
+
+        // カットインバナー表示
+        feverBanner.classList.remove('hidden');
+        feverBannerInner.className = 'px-5 py-2 rounded-full font-black text-sm sm:text-base tracking-wider shadow-2xl border-2 text-white fever-banner-anim ' + (
+          mult === 100
+            ? 'bg-gradient-to-r from-pink-600 via-amber-500 to-indigo-600 border-yellow-200'
+            : mult === 10
+              ? 'bg-gradient-to-r from-cyan-600 to-indigo-600 border-cyan-200'
+              : 'bg-gradient-to-r from-amber-500 to-orange-600 border-yellow-200'
+        );
+        feverBannerInner.textContent = mult === 100
+          ? '🌈 ULTRA GOD FEVER!! ×100 🌈'
+          : mult === 10
+            ? '⚡ SUPER FEVER! ×10 ⚡'
+            : '🔥 FEVER TIME! ×2 🔥';
+
+        feverHud.classList.remove('hidden');
+        feverLabel.textContent = mult === 100
+          ? '🌈 ULTRA FEVER (×100)'
+          : mult === 10
+            ? '⚡ SUPER FEVER (×10)'
+            : '🔥 FEVER MODE (×2)';
+
+        AudioEngine.playFeverTriggerSe(mult);
+        spawnParticles(mult);
+        updateUI();
+      }
+
+      function endFeverMode() {
+        feverMult = 1;
+        feverEndTime = 0;
+        document.body.classList.remove('fever-x2', 'fever-x10', 'fever-x100');
+        feverHud.classList.add('hidden');
+        feverBanner.classList.add('hidden');
+        updateUI();
+      }
+
       function updateUI() {
-        const currentUpgrade = UPGRADES[state.levelIndex];
+        const baseMult = UPGRADES[state.levelIndex].mult;
+        const effectiveMult = getEffectiveMult();
         const nextUpgrade = UPGRADES[state.levelIndex + 1];
 
         countDisplay.textContent = Math.floor(state.count).toLocaleString();
         countJp.textContent = formatJapaneseNumber(state.count);
-        currentMultEl.textContent = `×${currentUpgrade.mult.toLocaleString()}`;
-        tapGainLabel.textContent = `+${currentUpgrade.mult.toLocaleString()}`;
+
+        if (feverMult > 1) {
+          currentMultEl.innerHTML = `×${baseMult.toLocaleString()} <span class="text-amber-300">(🔥×${feverMult})</span>`;
+        } else {
+          currentMultEl.textContent = `×${baseMult.toLocaleString()}`;
+        }
+
+        tapGainLabel.textContent = `+${effectiveMult.toLocaleString()}`;
         elapsedTimeEl.textContent = formatTime(state.elapsedSec);
 
         const pct = Math.min(100, (state.count / MAX_COUNT) * 100);
@@ -484,20 +779,32 @@
           upgradeBtn.textContent = 'MAX';
         }
 
+        // オートモードボタン表示
+        if (autoModeOn) {
+          autoToggleBtn.className = 'mt-3 px-4 py-1.5 rounded-full text-xs font-extrabold border transition active:scale-95 flex items-center gap-1.5 bg-emerald-600/25 border-emerald-400 text-emerald-300 shadow';
+          autoDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+          autoLabel.textContent = '🤖 オートモード: ON';
+        } else {
+          autoToggleBtn.className = 'mt-3 px-4 py-1.5 rounded-full text-xs font-extrabold border transition active:scale-95 flex items-center gap-1.5 bg-[#282c34] border-[#3e4451] text-gray-300';
+          autoDot.className = 'w-2 h-2 rounded-full bg-gray-500';
+          autoLabel.textContent = '🤖 オートモード: OFF';
+        }
+
         bgmToggle.textContent = state.bgmOn ? '🎵 BGM: ON' : '🎵 BGM: OFF';
         seToggle.textContent = state.seOn ? '🔊 SE: ON' : '🔊 SE: OFF';
 
         if (state.count >= MAX_COUNT) {
           tapBtn.disabled = true;
           tapGainLabel.textContent = 'MAX';
+          if (autoModeOn) toggleAutoMode(false);
         } else {
           tapBtn.disabled = false;
         }
       }
 
-      function spawnFloatText(x, y, gain) {
+      function spawnFloatText(x, y, gain, isFever) {
         const el = document.createElement('div');
-        el.className = 'float-text';
+        el.className = isFever ? 'float-text fever-pop' : 'float-text';
         el.textContent = `+${gain.toLocaleString()}`;
         el.style.left = `${x}px`;
         el.style.top = `${y}px`;
@@ -505,18 +812,22 @@
         setTimeout(() => el.remove(), 650);
       }
 
-      function handleTap(clientX, clientY) {
-        AudioEngine.unlockAndStart();
+      function executeTap(clientX, clientY, isAuto = false) {
         if (state.count >= MAX_COUNT) return;
 
-        const gain = UPGRADES[state.levelIndex].mult;
+        // 手動タップ時のみ1/500でフィーバー抽選（オート時は抽選なし）
+        if (!isAuto) {
+          tryTriggerFever();
+        }
+
+        const gain = getEffectiveMult();
         state.count = Math.min(MAX_COUNT, state.count + gain);
-        AudioEngine.playTapSe();
+        AudioEngine.playTapSe(isAuto);
 
         const rect = tapBtn.getBoundingClientRect();
-        const fx = clientX || (rect.left + rect.width / 2);
-        const fy = clientY || (rect.top + rect.height / 3);
-        spawnFloatText(fx, fy, gain);
+        const fx = clientX || (rect.left + rect.width * (0.35 + Math.random() * 0.3));
+        const fy = clientY || (rect.top + rect.height * 0.32);
+        spawnFloatText(fx, fy, gain, feverMult > 1);
 
         if (state.count >= MAX_COUNT && !state.cleared) {
           state.cleared = true;
@@ -526,17 +837,42 @@
         }
 
         updateUI();
-        saveState();
+        if (!isAuto || Math.random() < 0.25) {
+          saveState();
+        }
       }
 
-      // タップイベント（スマホの即時反応とPCクリック両対応・重複防止）
+      // オートモードON/OFF制御（200ms間隔 = 秒間5回）
+      function toggleAutoMode(forceState) {
+        autoModeOn = typeof forceState === 'boolean' ? forceState : !autoModeOn;
+        if (autoTimer) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+        }
+        if (autoModeOn && state.count < MAX_COUNT) {
+          autoTimer = setInterval(() => {
+            if (!document.hidden && state.count < MAX_COUNT) {
+              executeTap(0, 0, true);
+            }
+          }, AUTO_INTERVAL_MS);
+        }
+        updateUI();
+      }
+
+      autoToggleBtn.addEventListener('click', () => {
+        AudioEngine.unlockAndStart();
+        toggleAutoMode();
+      });
+
+      // 手動タップイベント（スマホ即時反応＆PCクリック両対応・重複防止）
       let lastTouchTime = 0;
       tapBtn.addEventListener('touchstart', (e) => {
         e.preventDefault();
+        AudioEngine.unlockAndStart();
         lastTouchTime = Date.now();
         tapBtn.classList.add('pressed');
         const t = e.changedTouches[0];
-        handleTap(t ? t.clientX : 0, t ? t.clientY : 0);
+        executeTap(t ? t.clientX : 0, t ? t.clientY : 0, false);
       }, { passive: false });
 
       tapBtn.addEventListener('touchend', () => {
@@ -545,7 +881,8 @@
 
       tapBtn.addEventListener('click', (e) => {
         if (Date.now() - lastTouchTime < 450) return;
-        handleTap(e.clientX, e.clientY);
+        AudioEngine.unlockAndStart();
+        executeTap(e.clientX, e.clientY, false);
       });
 
       // 倍率強化
@@ -564,18 +901,15 @@
       // BGM / SE 切替
       bgmToggle.addEventListener('click', () => {
         state.bgmOn = !state.bgmOn;
-        if (state.bgmOn) {
-          AudioEngine.unlockAndStart();
-        } else {
-          AudioEngine.stopBgm();
-        }
+        if (state.bgmOn) AudioEngine.unlockAndStart();
+        else AudioEngine.stopBgm();
         updateUI();
         saveState();
       });
 
       seToggle.addEventListener('click', () => {
         state.seOn = !state.seOn;
-        if (state.seOn) AudioEngine.playTapSe();
+        if (state.seOn) AudioEngine.playTapSe(false);
         updateUI();
         saveState();
       });
@@ -598,6 +932,20 @@
         clearModal.classList.add('hidden');
         clearModal.classList.remove('flex');
       });
+
+      // フィーバー残り時間ゲージ更新ループ
+      setInterval(() => {
+        if (feverMult > 1) {
+          const remMs = feverEndTime - Date.now();
+          if (remMs <= 0) {
+            endFeverMode();
+          } else {
+            const pct = (remMs / FEVER_DURATION_MS) * 100;
+            feverBar.style.width = `${pct}%`;
+            feverTimerText.textContent = `${(remMs / 1000).toFixed(1)}s`;
+          }
+        }
+      }, 60);
 
       // 経過タイマー
       setInterval(() => {
